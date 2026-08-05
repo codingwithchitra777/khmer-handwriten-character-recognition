@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+.ipynb_checkpoints/
+
+# Data & model artifacts (too big / regenerable — don't commit)
+data/EMNIST/
+data/emnist/
+data/raw/
+*.pt
+*.pth
+models/*.pt
+models/*.pth
+
+# Results are regenerable; keep the folder but ignore large outputs
+results/*.png
+results/*.npy
+results/*.csv
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Keep collected real test images tracked ONLY if small; otherwise uncomment:
+# data/real/
