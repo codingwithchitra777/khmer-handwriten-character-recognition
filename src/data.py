@@ -129,6 +129,30 @@ def load(name: str, split: Optional[str] = None, cache_dir: str = "data/hf"):
     return ds
 
 
+def load_local(directory: str):
+    """
+    Load a locally-generated dataset (e.g. from synth.py) that is a folder with a
+    `labels.jsonl` file of {"file": ..., "text": ...} records. Returns a Hugging
+    Face Dataset with columns `image` and `text`, so it works everywhere `load()`'s
+    result does.
+    """
+    import json
+    import os
+
+    datasets = _require_datasets()
+    labels_path = os.path.join(directory, "labels.jsonl")
+    if not os.path.exists(labels_path):
+        raise FileNotFoundError(f"No labels.jsonl in {directory} (run synth.py first)")
+    files, texts = [], []
+    with open(labels_path, "r", encoding="utf-8") as f:
+        for line in f:
+            rec = json.loads(line)
+            files.append(os.path.join(directory, rec["file"]))
+            texts.append(rec["text"])
+    ds = datasets.Dataset.from_dict({"image": files, "text": texts})
+    return ds.cast_column("image", datasets.Image())
+
+
 def iter_pairs(ds, spec: Optional[DatasetSpec] = None) -> Iterator[Tuple[object, str]]:
     """
     Yield (PIL image, normalized_label) pairs from a loaded dataset.

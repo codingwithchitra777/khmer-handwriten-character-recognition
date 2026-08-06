@@ -73,14 +73,25 @@ def main() -> None:
     p.add_argument("--max-samples", type=int, default=0, help="cap dataset size for a quick run (0 = all)")
     p.add_argument("--num-workers", type=int, default=2)
     p.add_argument("--out-dir", default="models")
+    p.add_argument("--out-name", default="crnn_khmer", help="checkpoint base name")
+    p.add_argument("--vocab", default=None, help="path to an existing vocab json (for fine-tuning)")
+    p.add_argument("--vocab-preset", choices=["data", "khmer"], default="data",
+                   help="'data' = build from labels; 'khmer' = full Khmer block (shared vocab)")
+    p.add_argument("--init-from", default=None, help="checkpoint .pt to load weights from (pretrain -> fine-tune)")
     args = p.parse_args()
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     print(f"Using device: {device}")
 
     # --- load + split ---
-    spec = kdata.DATASETS[args.dataset]
-    ds = _pick_split(kdata.load(args.dataset, split=args.split), args.split)
+    if args.dataset.startswith("local:"):
+        directory = args.dataset[len("local:"):]
+        spec = kdata.DatasetSpec(hf_id=directory, kind="synthetic")
+        ds = kdata.load_local(directory)
+        print(f"  local dataset: {directory}")
+    else:
+        spec = kdata.DATASETS[args.dataset]
+        ds = _pick_split(kdata.load(args.dataset, split=args.split), args.split)
     if args.max_samples and args.max_samples < ds.num_rows:
         ds = ds.select(range(args.max_samples))
     image_col, text_col = kdata._detect_columns(ds, spec)
@@ -89,10 +100,20 @@ def main() -> None:
     split = ds.train_test_split(test_size=args.val_frac, seed=42)
     train_ds, val_ds = split["train"], split["test"]
 
-    # --- vocabulary from training labels (no image decoding needed) ---
-    from dataset import normalize_label
-    train_labels = [normalize_label(str(t)) for t in train_ds[text_col]]
-    vocab = Vocab.build(train_labels)
+    # --- vocabulary ---
+    # For pretrain -> fine-tune, use a SHARED vocab so the output layer matches:
+    #   pretrain with  --vocab-preset khmer   (and it is saved),
+    #   fine-tune with --vocab <that json>    (and --init-from <pretrain ckpt>).
+    if args.vocab:
+        vocab = Vocab.load(args.vocab)
+        print(f"  loaded vocab from {args.vocab}")
+    elif args.vocab_preset == "khmer":
+        vocab = Vocab.full_khmer()
+        print("  using full Khmer-block vocab (shared, for pretrain/fine-tune)")
+    else:
+        from dataset import normalize_label
+        train_labels = [normalize_label(str(t)) for t in train_ds[text_col]]
+        vocab = Vocab.build(train_labels)
     print(f"  vocabulary size (incl. blank): {vocab.num_classes}")
 
     train_loader = DataLoader(
@@ -106,12 +127,19 @@ def main() -> None:
 
     # --- model / loss / optim ---
     model = build_crnn(vocab.num_classes).to(device)
+    if args.init_from:
+        ckpt = torch.load(args.init_from, map_location=device)
+        missing, unexpected = model.load_state_dict(ckpt["state_dict"], strict=False)
+        print(f"  initialized weights from {args.init_from} "
+              f"(missing={len(missing)}, unexpected={len(unexpected)})")
+        if unexpected:
+            print("  NOTE: output layer size differs — use a shared --vocab to reuse it fully.")
     criterion = nn.CTCLoss(blank=0, zero_infinity=True)
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=1e-4)
 
     os.makedirs(args.out_dir, exist_ok=True)
-    ckpt_path = os.path.join(args.out_dir, "crnn_khmer.pt")
-    vocab_path = os.path.join(args.out_dir, "crnn_khmer_vocab.json")
+    ckpt_path = os.path.join(args.out_dir, f"{args.out_name}.pt")
+    vocab_path = os.path.join(args.out_dir, f"{args.out_name}_vocab.json")
     vocab.save(vocab_path)
 
     best_cer = float("inf")

@@ -46,6 +46,22 @@ class Vocab:
         chars = sorted(c for c, n in counter.items() if n >= min_freq)
         return cls(chars)
 
+    @classmethod
+    def full_khmer(cls) -> "Vocab":
+        """
+        A fixed alphabet covering the whole Khmer block + space. Use this shared
+        vocab so a model pretrained on synthetic data can be fine-tuned on real
+        handwriting without the output layer size changing.
+        """
+        cps = list(range(0x1780, 0x17A3))     # consonants
+        cps += list(range(0x17A3, 0x17B6))    # independent vowels
+        cps += list(range(0x17B6, 0x17D2))    # dependent vowels + signs
+        cps += [0x17D2]                        # coeng
+        cps += list(range(0x17D4, 0x17DD))    # punctuation/symbols
+        cps += list(range(0x17E0, 0x17EA))    # digits
+        chars = [chr(c) for c in cps] + [" "]
+        return cls(sorted(set(chars)))
+
     # --- encode / decode ---
     def encode(self, text: str) -> List[int]:
         """Text -> list of class indices (skips characters not in the vocab)."""
