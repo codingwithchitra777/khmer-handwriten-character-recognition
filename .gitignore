@@ -38,3 +38,6 @@ Thumbs.db
 
 # Word/Office lock & temp files
 ~$*
+
+# Model artifacts (vocab etc.) — keep local, tied to a checkpoint
+models/*.json
