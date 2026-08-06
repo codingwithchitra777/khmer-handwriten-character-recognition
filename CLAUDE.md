@@ -5,94 +5,65 @@ first, then follow it.
 
 ## What this project is
 
-An undergraduate thesis (RUPP) building a **real-world handwritten OCR pipeline**:
+An undergraduate thesis (RUPP) building a **handwritten Khmer text-line OCR system**:
 
 ```
-photo → preprocess → segment → recognize (CNN) → text
+line image → preprocess → recognize (stacking-aware CNN + attention) → Unicode text
 ```
 
-The recognizer trains on **EMNIST Balanced** (47 classes, clean/labeled). The
-*whole pipeline* is then tested on a **small self-collected set of real photos**.
-The **clean-vs-real accuracy gap** (measured with Character Error Rate) is the
-thesis's central finding — not a bug to hide.
+The full plan is in `PROPOSAL.md`: compare three existing models (CRNN/CTC,
+Seq2Seq+Attention, TrOCR) and propose a custom **Stacking-Aware CNN–Attention**
+model whose attention head explicitly reads Khmer's three composition zones
+(above / base / below).
 
-The author is a **beginner** working over ~2–4 months. Prefer clear, well-commented,
-standard-library-style code over clever abstractions. Explain the "why", not just
-the "what".
+The author is a **beginner**. Prefer clear, well-commented, standard code and
+explain the "why", not just the "what".
 
-## Scope — do not cross these lines
+## Scope
 
-**In scope:** spaced / isolated printed characters (letters in separate boxes),
-EMNIST-trained CNN, an optional small ViT comparison, a Streamlit demo.
+**In scope:** *handwritten* Khmer, **text-line** input (one line per image),
+Unicode sequence output, offline recognition.
 
-**Out of scope (intentionally — defend the boundary, don't "fix" it):**
-- Cursive / connected handwriting (segmentation is its own research problem).
-- Full-page document layout analysis.
-- **Khmer script** — this is a *planned future extension* (hence the repo name),
-  NOT current work. Do not suggest renaming the repo. Current scope is Latin/EMNIST.
+**Out of scope (defend the boundary, don't "fix" it):** printed Khmer OCR,
+full-page layout analysis, line segmentation from full pages, scene-text, and
+online/stroke recognition.
 
-If a request would blow past this scope, say so and propose the bounded version.
+> Note: this repo previously contained a Latin/EMNIST prototype. That work has been
+> removed to focus fully on Khmer; it remains recoverable from git history if needed.
 
-## Repository map
+## Khmer script — the facts that drive the design
 
-| Path | Purpose |
-|------|---------|
-| `src/data.py` | EMNIST loading, the **orientation-quirk fix**, transforms, DataLoaders |
-| `src/model.py` | `SimpleCNN` (main) + optional `TinyViT`; `build_model(name)` factory |
-| `src/train.py` | Training loop; saves best-by-val checkpoint to `models/<model>_emnist.pt` |
-| `src/evaluate.py` | Accuracy, confusion matrix, Character Error Rate (CER) |
-| `src/preprocess.py` | OpenCV: grayscale → denoise → adaptive threshold → deskew |
-| `src/segment.py` | Connected-components char segmentation + space detection + 28×28 normalize |
-| `src/pipeline.py` | End-to-end: image path → recognized string (+ debug image) |
-| `app/demo.py` | Streamlit upload-a-photo demo |
-| `notebooks/train_colab.ipynb` | One-click GPU training on Google Colab |
-| `wiki/` | Project documentation (also the thesis-writing guide) |
-| `data/real/` | Collected real-world test photos + `labels.csv` |
-| `models/` | Saved checkpoints (git-ignored) |
-| `results/` | Figures/metrics for the write-up (git-ignored) |
+- **Abugida:** 33 consonants, ~24 dependent vowels, independent vowels, diacritics.
+- **`coeng` (subscript consonants)** stack **vertically below** the base consonant.
+- **Vowel signs** attach above, below, left, and right — sometimes several at once.
+- **No inter-word spaces** — spaces separate phrases, so recognise whole **lines**.
+- **Unicode ordering matters:** visually-stacked glyphs must serialise to a canonical
+  code-point order (base → coeng → vowel). Always **NFC-normalise** ground truth.
 
-## How to run things
+## Data strategy (see PROPOSAL.md §6)
 
-Run from the **repository root** (scripts add `src/` to the path automatically):
+- **Pretrain** on large synthetic/printed Khmer sets (Hugging Face / Kaggle).
+- **Fine-tune + evaluate** on *handwritten* data only (SoyVitou 4.2k + self-collected).
+- Never report a printed/synthetic number as a handwriting result.
+- Respect dataset licenses; cite, don't republish.
 
-```bash
-pip install -r requirements.txt              # setup
-python src/train.py --model cnn --epochs 10  # train -> models/cnn_emnist.pt
-python src/evaluate.py --ckpt models/cnn_emnist.pt   # accuracy + confusion matrix
-python src/pipeline.py --image data/real/sample_01.jpg  # read one photo
-streamlit run app/demo.py                    # demo (from repo root)
-```
+## Conventions
 
-Heavy training belongs on **Google Colab (free GPU)** via
-`notebooks/train_colab.ipynb`. A laptop CPU is fine for inference and the demo.
+- Metrics: **CER** and **WER** on Unicode code points (edit distance ÷ reference length).
+- Keep training (can use synthetic) and the handwritten test set clearly separated.
+- Heavy training runs on **Google Colab (free GPU)**; local CPU is for inference/tests.
+- Don't commit datasets or checkpoints (see `.gitignore`).
+- Log every run in `EXPERIMENTS.md`.
 
-## Conventions & gotchas (important)
+## Environment
 
-- **EMNIST is stored transposed.** `src/data.py` transposes it upright so training
-  matches real photos. Never remove this. Symptom if broken: val accuracy stuck
-  near random (~2% = 1/47).
-- **Pipeline crops are already upright** — `pipeline.py` builds its transform with
-  `fix_orientation=False`. Don't double-apply the transpose.
-- **Binarization = white ink on black background** (`THRESH_BINARY_INV`). Segmentation
-  and the model assume this. Keep it consistent end-to-end.
-- **The class set is fixed at 47** (`EMNIST_BALANCED_CLASSES`). It does NOT include
-  most punctuation or all lowercase letters — don't promise characters it can't know.
-- **Checkpoint format** is a dict: `{model_name, state_dict, classes, num_classes,
-  val_acc}`. Keep this shape; `evaluate.py`/`pipeline.py` rely on it.
-- Character Error Rate = edit distance ÷ length of ground truth. It's the OCR metric
-  because prediction and truth can differ in length.
-
-## Environment notes
-
-- Windows dev machine; **PowerShell** is the primary shell. Git line-ending warnings
-  (LF→CRLF) are harmless.
-- Local machine does **not** have torch/opencv installed — that's expected; training
-  happens on Colab. Don't auto-install large packages without asking.
+- Windows dev machine; **PowerShell** is the primary shell (Bash also available).
+- Local machine may not have torch/opencv installed — training happens on Colab.
+  Don't auto-install large packages without asking.
 - Repo remote: `github.com/codingwithchitra777/khmer-handwriten-character-recognition`.
 
 ## When changing code
 
-- Keep comments beginner-friendly and match the existing style.
-- After edits, sanity-check with `python -m py_compile <file>` (no deps needed).
-- Don't commit datasets or `.pt` checkpoints (already in `.gitignore`).
+- Match the existing style; keep comments beginner-friendly.
+- Sanity-check Python with `python -m py_compile <file>` where possible.
 - Commit only when asked; never push without explicit confirmation.

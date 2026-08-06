@@ -8,13 +8,19 @@ env/
 .ipynb_checkpoints/
 
 # Data & model artifacts (too big / regenerable — don't commit)
-data/EMNIST/
-data/emnist/
+# Downloaded datasets (Hugging Face / Kaggle) and generated synthetic text:
+data/hf/
+data/kaggle/
+data/synthetic/
 data/raw/
+data/*.zip
+data/*.tar*
 *.pt
 *.pth
+*.ckpt
 models/*.pt
 models/*.pth
+models/*.ckpt
 
 # Results are regenerable; keep the folder but ignore large outputs
 results/*.png
@@ -29,3 +35,6 @@ Thumbs.db
 
 # Keep collected real test images tracked ONLY if small; otherwise uncomment:
 # data/real/
+
+# Word/Office lock & temp files
+~$*

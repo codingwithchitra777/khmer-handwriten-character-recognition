@@ -41,12 +41,10 @@ Three properties make Khmer uniquely difficult:
    word boundaries must be inferred — line-level recognition is more natural than
    word-level.
 
-This proposal builds directly on a working **Latin/EMNIST OCR pipeline** already
-implemented in this repository (a CNN recognizer reaching 89.1% test accuracy on
-EMNIST Balanced, wrapped in a `photo → preprocess → segment → recognize → text`
-pipeline). The Khmer work reuses that engineering foundation and its data-collection
-method, while replacing the flat character classifier with a **stacking-aware,
-sequence-level model** suited to the script.
+This proposal adopts a standard OCR engineering foundation (image preprocessing →
+sequence recognition) together with a systematic data-collection method, and focuses
+its novelty on a **stacking-aware, sequence-level model** designed specifically for
+the Khmer script rather than a flat character classifier.
 
 ---
 
@@ -64,8 +62,8 @@ output the correct **Unicode character sequence**, correctly ordering base conso
 - **RQ2.** Does adding an **explicit stacking-aware attention mechanism** (attending to
   above/base/below zones) improve recognition of `coeng` and stacked-vowel clusters
   over a flat sequence model?
-- **RQ3.** Can **transfer learning** (from a Latin CNN backbone) plus **synthetic Khmer
-  text** pretraining offset the shortage of real handwritten Khmer data?
+- **RQ3.** Can **transfer learning** (from a pretrained CNN backbone) plus **synthetic
+  Khmer text** pretraining offset the shortage of real handwritten Khmer data?
 
 ---
 
@@ -147,8 +145,8 @@ The contribution sits **between CRNN (too flat) and TrOCR (too heavy)**: a light
 line image
    │
    ▼
-[ CNN backbone ]  ──► shared visual feature map  (initialized via transfer
-   │                                               learning from the Latin CNN)
+[ CNN backbone ]  ──► shared visual feature map  (initialized from a
+   │                                               pretrained CNN backbone)
    ▼
 [ Zone-Aware Attention head ]
    ├─ ABOVE-zone attention  → vowel signs written above the base
@@ -171,8 +169,9 @@ line image
   bias for `coeng` and stacked vowels — the thing baselines must learn blindly.
 - **Canonical-order decoder.** The decoder emits code points in Unicode **storage
   order** (base → coeng → vowel), so visually stacked clusters serialise correctly.
-- **Transfer learning.** The CNN backbone is initialised from the **already-trained
-  Latin CNN** in this repo, giving useful low-level stroke features for free.
+- **Transfer learning.** The CNN backbone is initialised from a **pretrained backbone**
+  (a CNN pretrained on a large character/OCR corpus), giving useful low-level stroke
+  features for free.
 - **Synthetic pretraining.** Render large volumes of **synthetic Khmer text** (fonts +
   augmentation) to pretrain, then fine-tune on limited real handwriting — the standard
   low-resource OCR recipe.
@@ -189,7 +188,7 @@ zone attention) will quantify how much the stacking module contributes.
 |--------|------|-------|
 | **SleukRith Set** (Valy et al., 2017) | primary real data | 657 palm-leaf pages; isolated chars, **words, and lines** with Unicode ground truth |
 | **Synthetic Khmer text** | pretraining | render Unicode strings in multiple Khmer fonts + augmentation (blur, warp, noise) |
-| **Self-collected handwriting** | small modern test set | reuse this repo's collection method (template → photograph → label) for contemporary handwriting |
+| **Self-collected handwriting** | small modern test set | a template → photograph → label collection method for contemporary handwriting |
 
 Ground truth is stored as `image_path → Unicode line` pairs. Normalisation must respect
 Khmer Unicode ordering so that visually-stacked glyphs map to a canonical code-point

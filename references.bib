@@ -1,50 +1,71 @@
-% references.bib — bibliography for the thesis.
-% Add entries as you read papers. Cite in your thesis with \cite{key}.
-% These are the core references this project builds on.
+% references.bib — bibliography for the Khmer handwritten OCR thesis.
+% Add entries as you read. Cite in the thesis with \cite{key}.
+% Verify full bibliographic details (pages, venue) before final submission.
 
-@inproceedings{cohen2017emnist,
-  title     = {{EMNIST}: Extending {MNIST} to handwritten letters},
-  author    = {Cohen, Gregory and Afshar, Saeed and Tapson, Jonathan and van Schaik, André},
-  booktitle = {2017 International Joint Conference on Neural Networks (IJCNN)},
-  pages     = {2921--2926},
+% ---- Khmer-specific ----
+
+@inproceedings{valy2017sleukrith,
+  title     = {A New Khmer Palm Leaf Manuscript Dataset for Document Analysis and Recognition: {SleukRith} Set},
+  author    = {Valy, Dona and Verleysen, Michel and Chhun, Sophea and Burie, Jean-Christophe},
+  booktitle = {Proceedings of the 4th International Workshop on Historical Document Imaging and Processing (HIP)},
   year      = {2017},
-  publisher = {IEEE},
-  doi       = {10.1109/IJCNN.2017.7966217}
+  note      = {https://www.researchgate.net/publication/322236154}
 }
 
-@article{lecun1998mnist,
-  title   = {Gradient-based learning applied to document recognition},
-  author  = {LeCun, Yann and Bottou, Léon and Bengio, Yoshua and Haffner, Patrick},
-  journal = {Proceedings of the IEEE},
-  volume  = {86},
+@article{buoy2021khmer,
+  title   = {An End-to-End Khmer Optical Character Recognition using Sequence-to-Sequence with Attention},
+  author  = {Buoy, Rina and Kor, Sokchea and Taing, Nguonly},
+  journal = {arXiv preprint arXiv:2106.10875},
+  year    = {2021},
+  note    = {https://arxiv.org/abs/2106.10875}
+}
+
+@misc{khmertrocr2024,
+  title  = {Khmer Handwritten {OCR} using Pretrained {TrOCR} Architecture},
+  year   = {2024},
+  note   = {https://www.researchgate.net/publication/385417010}
+}
+
+@misc{compactkhmer2021,
+  title  = {A compact deep learning model for Khmer handwritten text recognition},
+  year   = {2021},
+  note   = {https://pdfs.semanticscholar.org/5ebc/b743161c936bef5a41cae44cfc94a4c6e888.pdf}
+}
+
+@inproceedings{keo2024sota,
+  title     = {State-of-the-Art Khmer Text Recognition Using Deep Learning Models},
+  author    = {Keo, Saly and others},
+  booktitle = {ACET},
+  year      = {2024},
+  note      = {https://l3i.univ-larochelle.fr/app/uploads/sites/12/2025/07/ACET2024.pdf}
+}
+
+@article{khmerst2024,
+  title   = {{KhmerST}: A Low-Resource Khmer Scene Text Detection and Recognition Benchmark},
+  year    = {2024},
+  journal = {arXiv preprint arXiv:2410.18277},
+  note    = {https://arxiv.org/pdf/2410.18277}
+}
+
+% ---- General OCR / deep learning ----
+
+@article{shi2017crnn,
+  title   = {An End-to-End Trainable Neural Network for Image-based Sequence Recognition and Its Application to Scene Text Recognition},
+  author  = {Shi, Baoguang and Bai, Xiang and Yao, Cong},
+  journal = {IEEE Transactions on Pattern Analysis and Machine Intelligence},
+  volume  = {39},
   number  = {11},
-  pages   = {2278--2324},
-  year    = {1998},
-  doi     = {10.1109/5.726791}
+  pages   = {2298--2304},
+  year    = {2017},
+  note    = {CRNN; https://arxiv.org/abs/1507.05717}
 }
 
-@inproceedings{paszke2019pytorch,
-  title     = {{PyTorch}: An imperative style, high-performance deep learning library},
-  author    = {Paszke, Adam and Gross, Sam and Massa, Francisco and Lerer, Adam and others},
-  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
-  volume    = {32},
-  year      = {2019}
-}
-
-@article{bradski2000opencv,
-  title   = {The {OpenCV} Library},
-  author  = {Bradski, Gary},
-  journal = {Dr. Dobb's Journal of Software Tools},
-  year    = {2000}
-}
-
-@article{pedregosa2011scikit,
-  title   = {Scikit-learn: Machine learning in {Python}},
-  author  = {Pedregosa, Fabian and Varoquaux, Gaël and Gramfort, Alexandre and others},
-  journal = {Journal of Machine Learning Research},
-  volume  = {12},
-  pages   = {2825--2830},
-  year    = {2011}
+@article{li2021trocr,
+  title   = {{TrOCR}: Transformer-based Optical Character Recognition with Pre-trained Models},
+  author  = {Li, Minghao and Lv, Tengchao and Chen, Jingye and Cui, Lei and others},
+  journal = {arXiv preprint arXiv:2109.10282},
+  year    = {2021},
+  note    = {https://arxiv.org/abs/2109.10282}
 }
 
 @inproceedings{vaswani2017attention,
@@ -62,4 +83,12 @@
   year      = {2021}
 }
 
-% --- Add your own reading below (survey papers, OCR references, etc.) ---
+@inproceedings{paszke2019pytorch,
+  title     = {{PyTorch}: An imperative style, high-performance deep learning library},
+  author    = {Paszke, Adam and Gross, Sam and Massa, Francisco and Lerer, Adam and others},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  volume    = {32},
+  year      = {2019}
+}
+
+% --- Add your own reading below ---
